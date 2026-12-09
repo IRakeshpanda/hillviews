@@ -3,8 +3,7 @@ import emailjs from '@emailjs/browser';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { Mail, Phone, MapPin, Clock, ArrowUpRight, CheckCircle2, ChevronDown, Car, Train, CarFront, Plus, Minus, AlertCircle } from 'lucide-react';
-import { cottageImages } from '../data/cottageData';
+import { Mail, Phone, MapPin, Clock, ArrowUpRight, CheckCircle2, ChevronDown, Plus, AlertCircle } from 'lucide-react';
 import { getImageSrcSet } from '../utils/imageUtils';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -28,7 +27,7 @@ const FAQS = [
   }
 ];
 
-export default function ContactPage({ onOpenBooking }) {
+export default function ContactPage() {
   const containerRef = useRef(null);
   const [formState, setFormState] = useState('idle'); // idle, submitting, success, error
   const [inquiryType, setInquiryType] = useState('General Inquiry');
