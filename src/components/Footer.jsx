@@ -50,7 +50,7 @@ export default function Footer({ onOpenBooking }) {
             </h4>
             <ul className="space-y-2.5 text-xs text-neutral-500 font-light">
               <li>
-                <Link to="/terms" className="hover:text-neutral-900 transition-colors text-left">House Rules</Link>
+                <Link to="/hill-view-cottage#rules" className="hover:text-neutral-900 transition-colors text-left">House Rules</Link>
               </li>
               <li>
                 <Link to="/terms" className="hover:text-neutral-900 transition-colors text-left">Terms & Conditions</Link>

@@ -299,7 +299,7 @@ export default function HillViewCottagePage() {
               </section>
 
               {/* HOUSE RULES ACCORDION/GRID */}
-              <section className="content-section space-y-6 pt-10 border-t border-neutral-200/70">
+              <section id="rules" className="content-section space-y-6 pt-10 border-t border-neutral-200/70">
                 <h2 className="text-2xl font-bold tracking-tight text-neutral-900">
                   House Rules & Countryside Etiquette
                 </h2>
