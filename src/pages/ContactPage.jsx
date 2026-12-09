@@ -1,5 +1,4 @@
 import React, { useRef, useState } from 'react';
-import emailjs from '@emailjs/browser';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
@@ -97,57 +96,37 @@ export default function ContactPage({ onOpenBooking }) {
     e.preventDefault();
     setFormState('submitting');
 
-    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
-    if (!publicKey) {
-      setFormState('error');
-      return;
-    }
-
     const form = e.currentTarget;
     const formData = new FormData(form);
-    const firstName = String(formData.get('first_name') || '').trim();
-    const lastName = String(formData.get('last_name') || '').trim();
-    const email = String(formData.get('from_email') || '').trim();
 
-    const templateParams = {
-      first_name: firstName,
-      last_name: lastName,
-      from_name: `${firstName} ${lastName}`.trim(),
-      from_email: email,
-      reply_to: email,
+    const payload = {
+      firstName: String(formData.get('first_name') || '').trim(),
+      lastName: String(formData.get('last_name') || '').trim(),
+      email: String(formData.get('from_email') || '').trim(),
       phone: String(formData.get('phone') || '').trim(),
       arrival: String(formData.get('arrival') || 'Not specified'),
       departure: String(formData.get('departure') || 'Not specified'),
-      inquiry_type: inquiryType,
-      message: String(formData.get('message') || '').trim(),
-      to_name: `${firstName} ${lastName}`.trim(),
-      to_email: email
+      inquiryType,
+      message: String(formData.get('message') || '').trim()
     };
 
     try {
-      await emailjs.send(
-        'service_0jawn2q',
-        'template_912q5c8',
-        templateParams,
-        { publicKey }
-      );
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
 
-      try {
-        await emailjs.send(
-          'service_0jawn2q',
-          'template_2jq7wyz',
-          templateParams,
-          { publicKey }
-        );
-      } catch (autoReplyError) {
-        console.error('EmailJS auto-reply failed:', autoReplyError);
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error || 'Unable to send your message.');
       }
 
       setFormState('success');
       form.reset();
       setInquiryType('General Inquiry');
     } catch (error) {
-      console.error('EmailJS contact form failed:', error);
+      console.error('Contact form failed:', error);
       setFormState('error');
     }
   };
