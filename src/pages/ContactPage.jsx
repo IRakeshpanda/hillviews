@@ -1,8 +1,9 @@
 import React, { useRef, useState } from 'react';
+import emailjs from '@emailjs/browser';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { Mail, Phone, MapPin, Clock, ArrowUpRight, CheckCircle2, ChevronDown, Car, Train, CarFront, Plus, Minus } from 'lucide-react';
+import { Mail, Phone, MapPin, Clock, ArrowUpRight, CheckCircle2, ChevronDown, Car, Train, CarFront, Plus, Minus, AlertCircle } from 'lucide-react';
 import { cottageImages } from '../data/cottageData';
 import { getImageSrcSet } from '../utils/imageUtils';
 
@@ -29,7 +30,7 @@ const FAQS = [
 
 export default function ContactPage({ onOpenBooking }) {
   const containerRef = useRef(null);
-  const [formState, setFormState] = useState('idle'); // idle, submitting, success
+  const [formState, setFormState] = useState('idle'); // idle, submitting, success, error
   const [inquiryType, setInquiryType] = useState('General Inquiry');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [activeFaq, setActiveFaq] = useState(null);
@@ -92,13 +93,63 @@ export default function ContactPage({ onOpenBooking }) {
     });
   }, { scope: containerRef });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setFormState('submitting');
-    // Simulate network request
-    setTimeout(() => {
+
+    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+    if (!publicKey) {
+      setFormState('error');
+      return;
+    }
+
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+    const firstName = String(formData.get('first_name') || '').trim();
+    const lastName = String(formData.get('last_name') || '').trim();
+    const email = String(formData.get('from_email') || '').trim();
+
+    const templateParams = {
+      first_name: firstName,
+      last_name: lastName,
+      from_name: `${firstName} ${lastName}`.trim(),
+      from_email: email,
+      reply_to: email,
+      phone: String(formData.get('phone') || '').trim(),
+      arrival: String(formData.get('arrival') || 'Not specified'),
+      departure: String(formData.get('departure') || 'Not specified'),
+      inquiry_type: inquiryType,
+      message: String(formData.get('message') || '').trim(),
+      to_name: `${firstName} ${lastName}`.trim(),
+      to_email: email
+    };
+
+    try {
+      await emailjs.send(
+        'service_0jawn2q',
+        'template_912q5c8',
+        templateParams,
+        { publicKey }
+      );
+
+      try {
+        await emailjs.send(
+          'service_0jawn2q',
+          'template_2jq7wyz',
+          templateParams,
+          { publicKey }
+        );
+      } catch (autoReplyError) {
+        console.error('EmailJS auto-reply failed:', autoReplyError);
+      }
+
       setFormState('success');
-    }, 1500);
+      form.reset();
+      setInquiryType('General Inquiry');
+    } catch (error) {
+      console.error('EmailJS contact form failed:', error);
+      setFormState('error');
+    }
   };
 
   const toggleFaq = (index) => {
@@ -224,11 +275,37 @@ export default function ContactPage({ onOpenBooking }) {
                   <p className="text-neutral-500 max-w-sm mb-8">
                     Thank you for reaching out. Our concierge team will get back to you within 24 hours.
                   </p>
-                  <button 
+                  <button
+                    type="button"
                     onClick={() => setFormState('idle')}
                     className="px-8 py-3 rounded-full bg-neutral-900 text-white hover:bg-neutral-800 text-xs uppercase font-semibold tracking-wider transition-colors"
                   >
                     Send Another Message
+                  </button>
+                </div>
+              ) : formState === 'error' ? (
+                <div className="flex flex-col items-center justify-center text-center h-full min-h-[500px] animate-fadeIn">
+                  <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center mx-auto text-red-600 mb-6">
+                    <AlertCircle className="w-8 h-8" />
+                  </div>
+                  <h3 className="text-3xl font-serif-editorial text-neutral-900 mb-3">Something went wrong</h3>
+                  <p className="text-neutral-500 max-w-sm mb-6">
+                    We could not send your message. Please contact us directly by email or phone.
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-3 mb-8">
+                    <a href="mailto:robert_smith@sky.com" className="px-6 py-3 rounded-full border border-neutral-300 text-neutral-900 hover:bg-neutral-100 text-xs uppercase font-semibold tracking-wider transition-colors">
+                      Email Us
+                    </a>
+                    <a href="tel:+447366634617" className="px-6 py-3 rounded-full bg-neutral-900 text-white hover:bg-neutral-800 text-xs uppercase font-semibold tracking-wider transition-colors">
+                      Call Us
+                    </a>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFormState('idle')}
+                    className="text-xs uppercase font-semibold tracking-wider text-neutral-500 hover:text-neutral-900 transition-colors"
+                  >
+                    Try Again
                   </button>
                 </div>
               ) : (
@@ -238,6 +315,7 @@ export default function ContactPage({ onOpenBooking }) {
                       <label className="text-[11px] uppercase tracking-widest text-neutral-400 font-semibold ml-1">First Name</label>
                       <input 
                         type="text" 
+                        name="first_name"
                         required 
                         className="w-full bg-white border border-neutral-200 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all outline-none text-sm text-neutral-900"
                         placeholder="John"
@@ -247,6 +325,7 @@ export default function ContactPage({ onOpenBooking }) {
                       <label className="text-[11px] uppercase tracking-widest text-neutral-400 font-semibold ml-1">Last Name</label>
                       <input 
                         type="text" 
+                        name="last_name"
                         required 
                         className="w-full bg-white border border-neutral-200 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all outline-none text-sm text-neutral-900"
                         placeholder="Smith"
@@ -259,7 +338,8 @@ export default function ContactPage({ onOpenBooking }) {
                       <label className="text-[11px] uppercase tracking-widest text-neutral-400 font-semibold ml-1">Email Address</label>
                       <input 
                         type="email" 
-                        required 
+                        name="from_email"
+                        required
                         className="w-full bg-white border border-neutral-200 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all outline-none text-sm text-neutral-900"
                         placeholder="john@example.com"
                       />
@@ -268,6 +348,7 @@ export default function ContactPage({ onOpenBooking }) {
                       <label className="text-[11px] uppercase tracking-widest text-neutral-400 font-semibold ml-1">Phone Number (Optional)</label>
                       <input 
                         type="tel" 
+                        name="phone"
                         className="w-full bg-white border border-neutral-200 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all outline-none text-sm text-neutral-900"
                         placeholder="+44 7700 900000"
                       />
@@ -279,6 +360,7 @@ export default function ContactPage({ onOpenBooking }) {
                       <label className="text-[11px] uppercase tracking-widest text-neutral-400 font-semibold ml-1">Arrival</label>
                       <input 
                         type="date" 
+                        name="arrival"
                         className="w-full bg-white border border-neutral-200 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all outline-none text-sm text-neutral-900"
                       />
                     </div>
@@ -286,6 +368,7 @@ export default function ContactPage({ onOpenBooking }) {
                       <label className="text-[11px] uppercase tracking-widest text-neutral-400 font-semibold ml-1">Departure</label>
                       <input 
                         type="date" 
+                        name="departure"
                         className="w-full bg-white border border-neutral-200 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all outline-none text-sm text-neutral-900"
                       />
                     </div>
@@ -326,6 +409,7 @@ export default function ContactPage({ onOpenBooking }) {
                     <label className="text-[11px] uppercase tracking-widest text-neutral-400 font-semibold ml-1">Message</label>
                     <textarea 
                       required 
+                      name="message"
                       rows={4}
                       className="w-full bg-white border border-neutral-200 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-neutral-900 focus:border-transparent transition-all outline-none text-sm text-neutral-900 resize-none"
                       placeholder="How can we help you plan your stay?"
